@@ -1,3 +1,4 @@
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -88,6 +89,51 @@ class CouncilDocTests(unittest.TestCase):
         self.assertIn("journal.py add", text)
         self.assertIn("--kind subagent", text)
 
+
+
+class PluginScopedRoles(unittest.TestCase):
+    """S-93: Claude Code registers a plugin's roles as <plugin>:<role> and ignores some keys."""
+
+    PLUGIN = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["name"]
+    # Subagent frontmatter keys Claude Code reads (sub-agents reference, read 2026-12-27). A key
+    # it does not recognise is ignored without an error, so a misspelt fence would be no fence.
+    SUBAGENT_KEYS = {"name", "description", "tools", "disallowedTools", "model", "permissionMode",
+                     "maxTurns", "autoCompactWindow", "skills", "mcpServers", "hooks", "memory",
+                     "background", "omitClaudeMd", "effort", "isolation", "color",
+                     "initialPrompt", "experimental"}
+    IGNORED_IN_A_PLUGIN = {"hooks", "mcpServers", "permissionMode", "initialPrompt"}
+    FILES = sorted(p.stem for p in AGENTS_DIR.glob("*.md"))
+
+    def test_council_md_names_the_scoped_type_of_every_council_role(self):
+        text = COUNCIL_MD.read_text(encoding="utf-8")
+        for role in ROLES:
+            self.assertIn(f"`{self.PLUGIN}:{role}`", text, role)
+
+    def test_code_council_names_the_scoped_type_of_its_two_roles(self):
+        text = (ROOT / "skills" / "code-writer-council" / "SKILL.md").read_text(encoding="utf-8")
+        for role in ("code-thinker", "code-reviewer"):
+            self.assertIn(f"`{self.PLUGIN}:{role}`", text, role)
+
+    def test_every_scoped_type_in_the_procedures_is_a_role_file(self):
+        """A scoped name with no file behind it would send the Supervisor to a type nobody registers."""
+        import re
+        for doc in (COUNCIL_MD, ROOT / "skills" / "code-writer-council" / "SKILL.md"):
+            for role in re.findall(rf"`{re.escape(self.PLUGIN)}:([a-z-]+)`", doc.read_text()):
+                self.assertIn(role, self.FILES, f"{doc.name}: {role}")
+
+    def test_role_names_carry_no_colon_and_match_their_file(self):
+        for role in self.FILES:
+            data, _, errors, _ = load(role)
+            self.assertEqual(errors, [], role)
+            self.assertEqual(data.get("name"), role)
+            self.assertNotIn(":", data["name"])
+
+    def test_no_role_file_uses_a_key_claude_code_ignores(self):
+        for role in self.FILES:
+            data, _, _, _ = load(role)
+            self.assertEqual(set(data) - self.SUBAGENT_KEYS, set(), f"{role}: unread key")
+            self.assertEqual(set(data) & self.IGNORED_IN_A_PLUGIN, set(),
+                             f"{role}: ignored when the role ships in a plugin")
 
 
 class CodeReviewerFile(unittest.TestCase):
