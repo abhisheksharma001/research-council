@@ -575,7 +575,7 @@ S-98) say so and wait for a decision.
 | step | state | learned |
 |---|---|---|
 | S-90 | done 2026-12-27 (local commit, no PR yet) | Three hosts were outside the session's network (agentskills.io, docs.devin.ai, arxiv.org), so the specification was read from its source repository and everything about Devin and every paper is labelled unverified instead of being filled in from memory. The most useful source was not a page but the installed CLI: `claude plugin validate .` printed the two warnings and the scoped agent names in one run. The largest gap is not in any file a test reads: the manifest's version string has pinned installed users to the September copy for thirty steps (S-95). The 2026-09-25 research and S-73 to S-86 exist only on unmerged branches; numbering starts at S-90 and nothing here builds on them. |
-| S-91 | open | |
+| S-91 | done 2026-12-27 (local commit, no PR yet) | The specification itself has not moved: the same six keys and three limits S-1 enforced, confirmed against the reference validator's source. What moved is around it. The body budget is characters, not tokens, because a stdlib script has no tokenizer; 20,000 at four per token, and the three shipped bodies are 5,663, 10,825 and 12,193. A Claude Code key in a portable skill now gets its own sentence instead of 'unknown key', because the two mistakes need different fixes. No shipped skill uses `--host claude-code`; a test keeps all five folders on the portable profile. Break tests: budget off fails 1; named-key branch off fails 1; host flag ignored fails 2 (API and CLI); host profile always on fails 3. 9 new tests. |
 | S-92 | open | |
 | S-93 | open | |
 | S-94 | open | |
