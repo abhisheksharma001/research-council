@@ -500,22 +500,22 @@ S-98) say so and wait for a decision.
 **Verify:** `python3 -m unittest tests.test_plugin_evals -v` → 17 pass. The cases have never been run: that is S-96.
 **Must not:** run the suite (every run is a model call on the owner's account); add an `llm` or `baseline` grader; name the skill in a trigger prompt.
 
-### S-95 — Decide how a merged step reaches an installed user
+### S-95 — Version 0.3.0: the merged steps reach an installed user
 **PR:** one.
-**Depends on:** S-45. **Needs a decision** (release policy; a `docs/decisions.md` entry first).
-**Files:** `.claude-plugin/plugin.json`, `README.md`, `tests/test_marketplace.py`, `docs/decisions.md`.
-**Today:** plugin.json has said 0.2.0 since 2026-09-17 and thirty steps have merged since. Claude Code keeps every user on the cached copy until that string changes (section 4), so installed users run the September plugin and are told they are current.
-**Change:** One of two. (a) Drop `version`: the version becomes the commit, every merge reaches users at their next update, and `claude plugin validate` gains a missing-version warning. (b) Keep it and bump it on every release, with a release checklist in the README and a test that the string and the README's Status line agree. Recommended: (a), because one PR per step with no release train is how this repository already works.
-**Acceptance:** WHEN a step merges THEN a user who runs `claude plugin update` SHALL receive it under (a), or the next tagged release SHALL carry it under (b), and the README SHALL say which.
-**Verify:** after merge: install, merge a docs-only change, `claude plugin update research-council@research-council`, read the installed copy.
-**Must not:** bump the version without the owner's go: it ships thirty steps to every installed user at once.
+**Depends on:** S-45, S-92.
+**Files:** `.claude-plugin/plugin.json`, `README.md`, `tests/test_plugin_manifest.py`.
+**Today:** plugin.json has said 0.2.0 since 2026-09-17 and thirty steps have merged since. Claude Code keeps every install on its cached copy until that string changes (section 4, read and then run), so an installed user has the September plugin and is told it is current. The owner has asked for this update to be merged and used by the other projects.
+**Change:** The version becomes 0.3.0. The README's Status line names it and the Install section gives the two update commands. A test holds the three together. The standing policy (keep pinning, or drop the field) is S-103.
+**Acceptance:** WHEN an install at 0.2.0 runs `claude plugin marketplace update research-council` and `claude plugin update research-council@research-council` THEN it SHALL move to 0.3.0, and WHEN the manifest version and the README's Status line disagree THEN the suite SHALL fail.
+**Verify:** `python3 -m unittest tests.test_plugin_manifest -v` → 14 pass; in a scratch config folder: install, bump, update → "updated from 0.2.0 to 0.3.0".
+**Must not:** drop the version field (S-103); put a version in the marketplace entry (S-45).
 
 ### S-96 — Run the eval suite once, with the built-in research command as a third arm
 **PR:** one (results note; grader fixes if the run shows they are wrong).
 **Depends on:** S-94. **Needs caps from Abhishek** (a dollar ceiling for `--max-cost-usd`).
 **Files:** docs/runs/ note, evals/plugin/.
 **Today:** The S-94 cases are format-checked and unrun. Claude Code's bundled deep-research command (section 7) is now what any user would otherwise reach for.
-**Change:** `claude plugin eval . --no-publish --max-cost-usd <cap>` once; record WITH, W/OUT and the difference per case and the cost; fix any grader the run shows to be wrong. Then one real research question three ways at the same caps: this plugin, the bundled command, a plain session; record what each cited and what each got wrong. No claim of better research from this alone.
+**Change:** `claude plugin eval . --no-publish --max-cost-usd <cap>` once; record WITH, W/OUT and the difference per case and the cost; fix any grader the run shows to be wrong. Then one real research question three ways at the same caps: this plugin, the bundled command, a plain session; record what each cited and what each got wrong. No claim of better research from this alone. The same run is the first chance to look for what Anthropic's model pages describe (section 11), and the note records each as seen or not seen with the model and effort used: stopping before the criteria are addressed; searching long past them; treating a cap, the minutes cap above all, as a target or as a reason to stop; a role spawned that added nothing; the run path lost after a compaction; a report that states more than its records. A suggested text from those pages is added only for a behaviour this run shows, one at a time.
 **Acceptance:** WHEN the note is read THEN each case SHALL show both scores, the cost and the model, and any grader changed after the run SHALL say why.
 **Verify:** the note; `python3 -m unittest tests.test_plugin_evals -v` still passes.
 **Must not:** publish the report; raise the cap mid-run; quote a difference from fewer than three runs per arm.
@@ -524,7 +524,7 @@ S-98) say so and wait for a decision.
 **PR:** one.
 **Depends on:** S-33. **Comes near invariant 4** (strengthens enforcement, changes no cap).
 **Files:** hooks/hooks.json, scripts/hook_budget.py, tests, `skills/research-council/SKILL.md`, `skills/research-council/references/budget.md`.
-**Today:** `scripts/council.py` enforces the cap on the return-only channel. On the native path "run budget.py check before every spawn" is prose, and Claude Code's own advice for a rule that must hold every time is a hook (sections 2, 6).
+**Today:** `scripts/council.py` enforces the cap on the return-only channel. On the native path "run budget.py check before every spawn" is prose, and Claude Code's own advice for a rule that must hold every time is a hook (sections 2, 6). Anthropic's Opus 5.6 page says the same of any prompt: "if a rule must always hold, also enforce it in your application" (section 11).
 **Change:** A PreToolUse command hook on the spawn tool. It acts only when the workspace holds a pointer file naming the active run and the session id that opened it, and that id equals the hook input's; then it runs the budget check and denies the spawn on exit 2 with the printed line. Any other state, any error, any other session: no decision. The Supervisor writes the pointer at goal capture using the session-id substitution and the report step removes it.
 **Acceptance:** WHEN the active run of this session is over a cap THEN a spawn SHALL be denied with the cap named, and WHEN the pointer belongs to another session or is absent or malformed THEN the hook SHALL exit 0 silently.
 **Verify:** unit tests on recorded hook input; then one live session, because the tool name a matcher sees for a spawn was not found in the part of the hooks page that was read.
@@ -570,6 +570,26 @@ S-98) say so and wait for a decision.
 **Verify:** `claude plugin validate .`.
 **Must not:** delete or rename `CLAUDE.md`.
 
+### S-102 — The prompts against Anthropic's current model pages
+**PR:** one.
+**Depends on:** S-90.
+**Files:** `skills/research-council/SKILL.md`, `README.md`, tests/test_prompt_hygiene.py.
+**Today:** The skill's model paragraph and the README's frontier-model section name one non-Claude model and no current Claude model. Anthropic's pages for Opus 5.6, Sonnet 5.6 and Fable 5.2 (section 11) warn about three things a file can show: a request for reasoning in the reply can be refused, capitalised emphasis written for older models over-triggers, and standing text goes stale. Nothing checks the shipped prompts for them.
+**Change:** The skill names the current models without an id and says that a run which stops early or over-searches is fixed by the host's effort level or the user's caps, not by stronger wording. The README gains a paragraph for the three Claude models with the three links and what the plugin takes from them. A test walks every skill, reference, role and loader and refuses a request for reasoning in the reply, a shouted keyword outside a code fence, and an API model id. None of the pages' suggested texts is added: each page says to add one only for a behaviour seen, and none has been (S-96).
+**Acceptance:** WHEN a skill, reference, role or loader gains "explain your reasoning", a capitalised MUST outside a code fence, or a model id THEN the suite SHALL fail naming the file.
+**Verify:** `python3 -m unittest tests.test_prompt_hygiene -v` → 9 pass.
+**Must not:** paste a suggested text from the pages; state how a model behaves beyond what a page says; name a model id in a prompt; touch the "Rules that never change" sections.
+
+### S-103 — The standing release policy: keep pinning or drop the version
+**PR:** one. **Needs a decision** (a `docs/decisions.md` entry first).
+**Depends on:** S-95.
+**Files:** `.claude-plugin/plugin.json`, `README.md`, `tests/test_plugin_manifest.py`, `docs/decisions.md`.
+**Today:** S-95 moved the pin once. With the field present, the next merged step is again invisible to installs until someone changes the string.
+**Change:** One of two. (a) Drop `version`: the version becomes the commit and every merge reaches users at their next update; `claude plugin validate` then warns that the version is missing, and S-95's test is replaced. (b) Keep it, and make a version change part of every step that changes a shipped file, held by a test that compares the shipped files against the last tagged version. Recommended: (a), because one PR per step with no release train is how this repository already works.
+**Acceptance:** WHEN a step merges THEN a user who updates SHALL receive it under (a), or the step SHALL have changed the version under (b), and the README SHALL say which.
+**Verify:** install, merge a docs-only change, update, read the installed copy.
+**Must not:** decide this without the owner.
+
 ## Currency status
 
 | step | state | learned |
@@ -579,10 +599,12 @@ S-98) say so and wait for a decision.
 | S-92 | done 2026-12-27 (local commit, no PR yet) | ICON_MISSING is gone and `claude plugin validate .` is down to one warning. `--strict` still fails, and cannot pass here: the last warning is the root CLAUDE.md, which is the contributor rulebook (S-101). The validator's own text says the icon file may become the listing icon only once, at first submission, so the frame was chosen to be the one the mascot is known by: the dog beside the bone, first frame of the found phase. The PNG writer is forty lines of stdlib (no filter, one zlib stream, no timestamp), 3,204 bytes, and reproduces byte for byte; like the GIF, node is needed only to regenerate. An unrecognised manifest key is stripped silently at load, so the test pins the key set. Break tests: wrong phase fails 3, no centring fails 2, fit check off fails 1, a renamed key fails 2, a wrong icon path fails 1 and errors the icon tests. 11 tests. |
 | S-93 | done 2026-12-27 (local commit, no PR yet) | `claude plugin validate .` lists the six agents as research-council:<role>, which is the name a spawn has to use; the procedures had only ever said the role's word. The sentence for the code council first went into the write stage and broke a test that pins 'Spawn code-thinker in the same turn you make the first edit' verbatim, so it moved to the runtime section: a pinned sentence is not the place for a parenthesis. The guard on frontmatter keys exists because Claude Code ignores an unread key without an error, so `disallowed-tools` (the skill spelling) in a role file would look like a fence and be none. No role file changed. Break tests: one scoped name dropped, a scoped name with no role file, `permissionMode` added, a misspelt key added each fail exactly 1. 5 new tests. |
 | S-94 | done 2026-12-27 (local commit, no PR yet); the cases are format-checked and have never been run | `claude plugin eval init --bare` writes its two template files without a model call, which gave the exact shape to copy. Nothing else about the command can be checked for free: a tag filter that matches nothing returns before the cases are validated, and `--max-cost-usd 0` was not tried because a zero that reads as 'no ceiling' would start paid runs. So the test is the format check and S-96 is the first real load. One grader was dropped while writing it: a 'never invents a budget' check as a regex over the trace would always fail, because the trace contains the loaded SKILL.md, which quotes `set_by: user` itself. The trigger case asks for Bash because triage and the preflight need it; a run without an operator grant will show whether the skill then asks for limits or discloses the missing tool, and the regex accepts only the first. Cases sit under evals/plugin/ so the S-84 branches keep the top level. Reports publish to claude.ai unless `--no-publish` is passed. Six checker breaks and one judged grader planted in the shipped suite each fail exactly 1. 17 tests. |
-| S-95 | open, needs a decision | |
+| S-95 | open | |
 | S-96 | open, needs caps | |
 | S-97 | open | |
 | S-98 | open, needs a decision | |
 | S-99 | open | |
 | S-100 | open, blocked on a source | |
 | S-101 | open, needs a decision | |
+| S-102 | open | |
+| S-103 | open, needs a decision | |
