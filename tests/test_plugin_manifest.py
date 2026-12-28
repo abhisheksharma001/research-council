@@ -92,6 +92,30 @@ class Manifest(unittest.TestCase):
         self.assertEqual(set(entry) & LISTING_ONLY, set())
 
 
+class Release(unittest.TestCase):
+    """S-95: Claude Code keeps an install on its cached copy until the version string changes,
+    so the string, the README's Status line and the update commands have to agree."""
+
+    def setUp(self):
+        self.version = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text())["version"]
+        self.readme = (ROOT / "README.md").read_text(encoding="utf-8")
+
+    def test_version_is_three_numbers_and_past_the_september_pin(self):
+        parts = self.version.split(".")
+        self.assertEqual(len(parts), 3, self.version)
+        self.assertTrue(all(part.isdigit() for part in parts), self.version)
+        self.assertGreater(tuple(int(part) for part in parts), (0, 2, 0))
+
+    def test_readme_status_names_the_manifest_version(self):
+        status = [line for line in self.readme.splitlines() if line.startswith("Status:")]
+        self.assertEqual(len(status), 1, status)
+        self.assertIn(f"version {self.version},", status[0])
+
+    def test_readme_tells_an_installed_user_how_to_update(self):
+        self.assertIn("claude plugin marketplace update research-council\n", self.readme)
+        self.assertIn("claude plugin update research-council@research-council\n", self.readme)
+
+
 class Icon(unittest.TestCase):
     def setUp(self):
         self.data = (ROOT / json.loads(PLUGIN.read_text())["icon"]).read_bytes()

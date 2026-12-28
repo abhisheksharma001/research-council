@@ -2,7 +2,7 @@
   "name": "research-council",
   "displayName": "Research Council",
   "description": "Claude Code integration for portable research-council: bounded investigations, competing explanations, evidence-linked reports, and structured handoffs for people and agents. Model-neutral workflow with return-only council roles and a script-gated skill library.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Abhishek Sharma",
     "email": "abhishekshar649@gmail.com"

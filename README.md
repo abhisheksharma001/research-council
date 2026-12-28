@@ -16,7 +16,16 @@ claude plugin marketplace add abhisheksharma001/research-council
 claude plugin install research-council@research-council
 ```
 
-The plugin loads on the next Claude Code session. To try it from a clone without installing:
+The plugin loads on the next Claude Code session. An install stays on the version it was
+installed at until the version in `.claude-plugin/plugin.json` changes; to move to the
+current one:
+
+```sh
+claude plugin marketplace update research-council
+claude plugin update research-council@research-council
+```
+
+To try it from a clone without installing:
 
 ```sh
 git clone https://github.com/abhisheksharma001/research-council
@@ -149,7 +158,8 @@ python3 scripts/validate_skill.py .devin/skills/research-council
 python3 scripts/validate_skill.py .devin/skills/self-improve
 ```
 
-Status: S-1..S-31 are the merged baseline. S-32..S-35 formed the 0.2.0 candidate,
+Status: version 0.3.0, which is everything merged up to S-94 and the first version change since
+0.2.0 on 2026-09-17. S-1..S-31 are the merged baseline. S-32..S-35 formed the 0.2.0 candidate,
 tracked in `docs/spec-v1.md`; all four are merged (PR #36, #37, #38, #41), with no live
 provider benchmark claimed.
 S-35's numeric-budget fix was completed before the dependent S-33 controller.
