@@ -606,5 +606,5 @@ S-98) say so and wait for a decision.
 | S-99 | open | |
 | S-100 | open, blocked on a source | |
 | S-101 | open, needs a decision | |
-| S-102 | open | |
+| S-102 | done 2026-12-28 (local commit, no PR yet) | The pages' first instruction is restraint: run the prompts you have and add a suggested text only for a behaviour you saw, and most of the texts list a cost or a side effect beside the gain. So the step adds none of them, and what could be done without a run was a check and a correction. The check found nothing to fix: no file asked for reasoning in the reply, none shouted, none carried a model id; the test keeps it that way, skipping code fences because EARS lines and record examples there are data. The correction was the model paragraph, which named one non-Claude model. The one sentence added to the skill says where the lever is (effort and caps, in the host) and makes no claim about how a model behaves. Two things the pages raise that only a run can settle went to S-96: four caps shown to the model, and six roles that inherit the session's model and effort. Break tests: reasoning check off, shout check off, fence skip off, a planted line in a role, a model id in a skill each fail exactly 1. 9 tests. |
 | S-103 | open, needs a decision | |

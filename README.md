@@ -101,6 +101,24 @@ and the [guide supplied for this upgrade](https://promptessor.com/blog/gpt-6-ast
 clear outcomes, bounded autonomy, explicit source authority, selective context, purposeful
 delegation, meaningful verification, and stop conditions.
 
+For **Claude Fable 5.2, Opus 5.6 and Sonnet 5.6**, Anthropic publishes one prompting page per
+model ([Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2),
+[Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6),
+[Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6);
+read 2026-12-27). What this plugin takes from them:
+
+- Effort is a host setting. The API default is medium on Opus 5.6 and Sonnet 5.6 and high on
+  Fable 5.2, and the Fable page puts research and long unattended runs at high. A run that
+  stops early wants more effort; a run that reads far past its criteria wants less, or tighter caps.
+- All three pages say to run existing prompts first and add their suggested text only for a
+  behaviour you have seen. None of that text is in this plugin; the behaviours to watch for
+  in a first run are listed under S-96 in `docs/spec-v1.md`.
+- "A prompt isn't a guarantee, so if a rule must always hold, also enforce it in your
+  application" (Opus 5.6 page). The rules here that must hold are scripts, not sentences.
+- A prompt that asks the model to write out its reasoning in the reply can be refused on
+  these models. No skill or role file here asks for that, and no instruction is shouted in
+  capitals; `tests/test_prompt_hygiene.py` keeps both true.
+
 If building an API adapter later, OpenAI documents the model id as `gpt-6-astra`; tool calling
 requires the Responses API, and reasoning effort belongs in host/API configuration. No API
 runner or paid model evaluation is included here. A ChatGPT conversation without the required
