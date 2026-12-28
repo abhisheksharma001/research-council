@@ -3,7 +3,7 @@
 Question: what has changed around this plugin since its last look outward (2026-09-25), and
 where does the repository lag? Scope: the Agent Skills format, Claude Code's plugin, subagent,
 hook, workflow and eval conventions, Devin's skill loading, and how current research agents are
-built and measured. The steps this note feeds are S-90 to S-101 in `docs/spec-v1.md`.
+built and measured. The steps this note feeds are S-90 to S-103 in `docs/spec-v1.md`.
 
 This was a reading session, not a script-backed run: no goal.json, no journal, no budget. One
 model, one context, no helpers. Every source was read on 2026-12-27.
@@ -123,7 +123,19 @@ Against the repository: the manifest has said 0.2.0 since S-34 (2026-09-17). Thi
 merged since (`git log cfde0ee..main`: S-38 to S-72, including the judge seam and the
 code-writer-council) and the string never moved. Anyone who installed with the two README commands is still running the
 September copy and `claude plugin update` tells them they are current. This is the largest gap
-found and it is a release-policy choice, not a code fix: S-95.
+found.
+
+- ran (2026-12-28, Claude Code 2.1.358, a scratch config folder and a local clone as the
+  marketplace): install put the plugin in a cache folder named 0.2.0. A new commit in the
+  clone, then `claude plugin marketplace update` and `claude plugin update`, printed
+  "research-council is already at the latest version (0.2.0)" and the cache did not change.
+  The same two commands after changing the string to 0.3.0 printed "updated from 0.2.0 to
+  0.3.0" and the new commit's file was in a second cache folder. A GitHub-hosted marketplace
+  was not tried; the page above says it behaves the same way.
+
+The owner asked for this update to be merged and then used by the other projects, which an
+unchanged string would prevent, so S-95 moves it to 0.3.0. Whether to keep pinning or drop the
+field is left as S-103.
 
 ## 5. Subagents
 
@@ -239,11 +251,93 @@ compare against the host's own baseline. The bundled deep-research command (sect
 baseline now, and it already votes on claims and labels the unchecked ones, which narrows what
 this plugin can claim to add. S-96 makes it the third arm.
 
+## 11. Anthropic's guidance for the current Claude models
+
+Added 2026-12-28 at the owner's request. All four pages were opened in full.
+Sources: [prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices),
+[Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6),
+[Prompting Claude Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6),
+[Prompting Claude Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2).
+The three model pages are written for applications that call the API; the Opus page says
+"Claude Code builds its own requests and prompts, so you don't need to add this page's prompts
+to Claude Code itself." They are read here for what they say about skills, agent files and
+research behaviour, not as text to paste.
+
+How to use the pages at all:
+
+- read: Sonnet 5.6 page: "Run your existing prompts first. Then, add text from this guide only
+  where you see the behavior it describes." The Opus page says the same of prompts carried
+  from 5.5, and the Fable page ends with "one at a time, and measure its effect and its token
+  cost on your own tasks". Nearly every suggested text comes with a measured cost or side effect.
+- read: best practices: "Treat a technique that names a model as measured on that model."
+
+Effort:
+
+- read: the default is `medium` on Opus 5.6 and Sonnet 5.6 and `high` on Fable 5.2. Fable page:
+  "`high` suits hard coding, research, agentic work, and long unattended runs"; "`low` suits
+  ... high-volume workloads (intelligent and fast subagents, for example)".
+- read: Sonnet 5.6 page: "Lower levels use fewer tokens, but the model also checks its work
+  less." Fable page: "The model is more likely to stop early at lower effort levels."
+
+Research behaviour:
+
+- read: best practices, research section: give "clear success criteria", "verify information
+  across multiple sources", and for complex work "develop several competing hypotheses. Track
+  your confidence levels in your progress notes ... Update a hypothesis tree or research notes
+  file". This is the council's shape already: frozen criteria, hypotheses.json, claims and
+  evidence files.
+- read: Sonnet 5.6 page: a research agent can make "many search and fetch calls to answer one
+  question" and at `max` can run into a context overflow; "When an answer is hard to find, the
+  model can instead stop searching too early. Raise the effort level for those tasks. A time
+  limit in your system prompt can also make it stop early."
+- read: Opus 5.6 page: it "can read more than Claude Opus 5.5 does, and sometimes more than the
+  task needs"; the suggested text cut cost 10 to 33 percent and "slightly lowered scores on web
+  research".
+- read: Fable 5.2 page: a token budget shown to the model "changes how much Claude Fable 5.2
+  spends"; removing a large one lowered cost at equal performance in Anthropic's coding tests.
+
+Subagents, rules and reports:
+
+- read: Fable 5.2 page: delegation depends on the harness; "subagents can account for a large
+  part of what a session costs, so check which model your subagents use by default"; if
+  "skills, or agent files tell the model to delegate, review those lines first".
+- read: Opus 5.6 page: "A prompt isn't a guarantee, so if a rule must always hold, also enforce
+  it in your application."
+- read: Fable 5.2 page: "The model treats an instruction that contains 'never' as absolute";
+  cautions that pile up in memory and notes make agents ask for approvals they do not need.
+- read: Sonnet 5.6 page, final reports: "mention every change you made and anything important
+  that failed, that you assumed, or that you didn't read or test. Only state as fact what your
+  tool results show." Fable page: write "for an intelligent but low-context reader".
+- read: all three: a prompt, skill or tool description that asks the model "to write out its
+  reasoning in the response" can be refused (category reasoning_extraction); remove such lines.
+- read: best practices: prompts written to stop older models under-using a tool now over-trigger;
+  "Where you might have said 'CRITICAL: You MUST use this tool when...,' you can use more
+  normal prompting".
+- read: Sonnet 5.6 page: after compaction the model "can lose full file paths".
+
+Against the repository:
+
+- Already in line, nothing changed: findings and handoff are built by `scripts/report.py` from
+  records, so the report can only state what a record shows; unverified claims have their own
+  section; the caps are the user's; role replies are JSON only.
+- Checked and clean, now guarded (S-102): no skill, reference, role or loader asks for
+  reasoning in the reply, none shouts in capitals, none carries an API model id.
+- Stale (S-102): the skill's model paragraph and the README's frontier-model section named one
+  non-Claude model and no current Claude model, and said nothing about effort being the lever
+  when a run stops early or over-searches.
+- Not changed, because the pages say to observe first: none of the suggested texts is added.
+  The run shows the model four caps, including minutes, and two pages say a visible budget or
+  time limit changes how much a model does. The six role files set no model and no effort, so
+  every role inherits the session's. Both go on S-96's watch list.
+- Supports an open step: the "also enforce it in your application" sentence is the case for
+  S-97. The absolute "never" rules in the skills are the eight invariants and are meant to be
+  absolute; they stay.
+
 ## Gaps, in the order they matter
 
 | # | Gap | Evidence | Step |
 |---|---|---|---|
-| 1 | Installed users are pinned to the September copy | section 4 | S-95, open, owner decides |
+| 1 | Installed users are pinned to the September copy | section 4 | S-95 done (0.3.0); S-103 open, owner decides the standing policy |
 | 2 | Nothing measures triggering or the plugin's contribution | section 8 | S-94 done; S-96 open, needs a spend go |
 | 3 | The Supervisor is never told the scoped subagent type | section 5 | S-93 done |
 | 4 | Manifest lacks listing fields and an icon | section 3 | S-92 done |
@@ -253,6 +347,7 @@ this plugin can claim to add. S-96 makes it the third arm.
 | 8 | README does not place the plugin beside the built-in command | section 7 | S-99, open |
 | 9 | Devin's recommended folder may have moved | section 9 | S-100, open, source unread |
 | 10 | Strict validation cannot pass at the repository root | section 3 | S-101, open, needs a decision |
+| 11 | Model guidance in the skill and README predates the current Claude models; nothing guards the prompts against what their pages warn about | section 11 | S-102 done; behaviour on a real run is S-96 |
 
 ## Not changed, and why
 
