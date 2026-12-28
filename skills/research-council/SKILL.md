@@ -44,9 +44,12 @@ evidence records, competing explanations, and a report; it does not prove the mo
 
 ## Working with frontier models
 
-For GPT-6 Astra or another capable model, select the model in the host. Reasoning effort,
-tool access, and parallel execution are host/API controls, not effects of saying "think harder".
-Do not invent an API model id or change provider settings from this skill.
+Select the model in the host: Claude Fable 5.2, Opus 5.6 or Sonnet 5.6, GPT-6 Astra, or
+another capable model. Reasoning effort, tool access, and parallel execution are host/API
+controls, not effects of saying "think harder". When a run stops before the criteria are
+addressed, or keeps searching long after they are, the fix is the host's effort level or the
+user's caps, not stronger wording here. Do not invent an API model id or change provider
+settings from this skill.
 
 Within the frozen scope, finish authorized research without asking about routine choices.
 Ask when missing information changes the goal, success criteria, cost, permissions, or a

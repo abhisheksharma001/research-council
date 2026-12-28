@@ -73,5 +73,77 @@ class ValidateSkillTests(unittest.TestCase):
         self.assertIn("FAIL name:", r.stdout)
 
 
+class CurrentSpecTests(unittest.TestCase):
+    """S-91: the body budget, and the keys Claude Code adds to the specification."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def cli(self, *args):
+        return subprocess.run([sys.executable, str(ROOT / "scripts" / "validate_skill.py"), *args],
+                              capture_output=True, text=True)
+
+    def test_body_over_the_character_budget_is_rejected_under_500_lines(self):
+        body = ("x" * 99 + "\n") * 201
+        self.assertLessEqual(len(body.splitlines()), 500)
+        d = write_skill(self.tmp, "a-skill", "name: a-skill\ndescription: x", body=body)
+        errs = validate_skill.validate(d)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("20100 characters", errs[0])
+        self.assertIn("references/", errs[0])
+
+    def test_body_at_the_budget_is_accepted(self):
+        d = write_skill(self.tmp, "a-skill", "name: a-skill\ndescription: x",
+                        body="x" * validate_skill.MAX_BODY_CHARS)
+        self.assertEqual(validate_skill.validate(d), [])
+
+    def test_every_shipped_skill_fits_the_body_budget(self):
+        for skill in sorted((ROOT / "skills").iterdir()):
+            _, body, _ = validate_skill.parse_frontmatter((skill / "SKILL.md").read_text())
+            self.assertLessEqual(len(body), validate_skill.MAX_BODY_CHARS, skill.name)
+
+    def test_portable_profile_names_a_claude_code_key_instead_of_calling_it_unknown(self):
+        d = write_skill(self.tmp, "a-skill",
+                        "name: a-skill\ndescription: x\ndisable-model-invocation: true")
+        errs = validate_skill.validate(d)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("'disable-model-invocation' is a Claude Code key", errs[0])
+        self.assertIn("--host claude-code", errs[0])
+        self.assertNotIn("unknown key", errs[0])
+
+    def test_claude_code_host_accepts_its_own_keys(self):
+        front = "name: a-skill\ndescription: x\n" + "\n".join(
+            f"{key}: x" for key in sorted(validate_skill.CLAUDE_CODE_KEYS))
+        d = write_skill(self.tmp, "a-skill", front)
+        self.assertEqual(validate_skill.validate(d, host="claude-code"), [])
+        self.assertEqual(len(validate_skill.validate(d)), len(validate_skill.CLAUDE_CODE_KEYS))
+
+    def test_claude_code_host_still_rejects_a_key_nobody_reads(self):
+        d = write_skill(self.tmp, "a-skill", "name: a-skill\ndescription: x\nversion: 1.0")
+        errs = validate_skill.validate(d, host="claude-code")
+        self.assertTrue(any("unknown key 'version'" in e for e in errs), errs)
+
+    def test_cli_host_flag(self):
+        d = write_skill(self.tmp, "a-skill", "name: a-skill\ndescription: x\nargument-hint: x")
+        self.assertEqual(self.cli(str(d)).returncode, 1)
+        ok = self.cli("--host", "claude-code", str(d))
+        self.assertEqual((ok.returncode, ok.stdout.strip()), (0, "OK"), ok.stdout + ok.stderr)
+        self.assertEqual(self.cli("--host", "cursor", str(d)).returncode, 2)
+
+    def test_shipped_and_loader_skills_are_portable(self):
+        """What the export and the Devin loaders carry must pass the reference profile."""
+        for skill in [*sorted((ROOT / "skills").iterdir()),
+                      *sorted((ROOT / ".devin" / "skills").iterdir())]:
+            self.assertEqual(validate_skill.validate(skill), [], skill)
+
+    def test_the_six_specification_keys_are_the_portable_set(self):
+        self.assertEqual(validate_skill.ALLOWED_KEYS, {"name", "description", "license",
+                                                       "compatibility", "metadata", "allowed-tools"})
+        self.assertFalse(validate_skill.ALLOWED_KEYS & validate_skill.CLAUDE_CODE_KEYS)
+
+
 if __name__ == "__main__":
     unittest.main()

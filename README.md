@@ -16,7 +16,16 @@ claude plugin marketplace add abhisheksharma001/research-council
 claude plugin install research-council@research-council
 ```
 
-The plugin loads on the next Claude Code session. To try it from a clone without installing:
+The plugin loads on the next Claude Code session. An install stays on the version it was
+installed at until the version in `.claude-plugin/plugin.json` changes; to move to the
+current one:
+
+```sh
+claude plugin marketplace update research-council
+claude plugin update research-council@research-council
+```
+
+To try it from a clone without installing:
 
 ```sh
 git clone https://github.com/abhisheksharma001/research-council
@@ -92,6 +101,24 @@ and the [guide supplied for this upgrade](https://promptessor.com/blog/gpt-6-ast
 clear outcomes, bounded autonomy, explicit source authority, selective context, purposeful
 delegation, meaningful verification, and stop conditions.
 
+For **Claude Fable 5.2, Opus 5.6 and Sonnet 5.6**, Anthropic publishes one prompting page per
+model ([Fable 5.2](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2),
+[Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6),
+[Sonnet 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-6);
+read 2026-12-27). What this plugin takes from them:
+
+- Effort is a host setting. The API default is medium on Opus 5.6 and Sonnet 5.6 and high on
+  Fable 5.2, and the Fable page puts research and long unattended runs at high. A run that
+  stops early wants more effort; a run that reads far past its criteria wants less, or tighter caps.
+- All three pages say to run existing prompts first and add their suggested text only for a
+  behaviour you have seen. None of that text is in this plugin; the behaviours to watch for
+  in a first run are listed under S-96 in `docs/spec-v1.md`.
+- "A prompt isn't a guarantee, so if a rule must always hold, also enforce it in your
+  application" (Opus 5.6 page). The rules here that must hold are scripts, not sentences.
+- A prompt that asks the model to write out its reasoning in the reply can be refused on
+  these models. No skill or role file here asks for that, and no instruction is shouted in
+  capitals; `tests/test_prompt_hygiene.py` keeps both true.
+
 If building an API adapter later, OpenAI documents the model id as `gpt-6-astra`; tool calling
 requires the Responses API, and reasoning effort belongs in host/API configuration. No API
 runner or paid model evaluation is included here. A ChatGPT conversation without the required
@@ -149,7 +176,8 @@ python3 scripts/validate_skill.py .devin/skills/research-council
 python3 scripts/validate_skill.py .devin/skills/self-improve
 ```
 
-Status: S-1..S-31 are the merged baseline. S-32..S-35 formed the 0.2.0 candidate,
+Status: version 0.3.0, which is everything merged up to S-94 and the first version change since
+0.2.0 on 2026-09-17. S-1..S-31 are the merged baseline. S-32..S-35 formed the 0.2.0 candidate,
 tracked in `docs/spec-v1.md`; all four are merged (PR #36, #37, #38, #41), with no live
 provider benchmark claimed.
 S-35's numeric-budget fix was completed before the dependent S-33 controller.
